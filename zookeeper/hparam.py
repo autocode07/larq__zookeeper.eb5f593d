@@ -29,7 +29,7 @@ def str_key_val(key, value, color=True, single_line=False):
     return f"{BLUE}{key}{RESET}={YELLOW}{value}{RESET}" if color else f"{key}={value}"
 
 
-class HParams(collections.abc.Mapping):
+class HParams():
     """Class to hold a set of immutable hyperparameters as name-value pairs.
 
     You can override hyperparameter values by calling the `parse()` method, passing a
