@@ -109,12 +109,6 @@ class HParams(collections.abc.Mapping):
     def __setattr__(self, name, value):
         raise AttributeError("Hyperparameters are immutable, cannot assign to field.")
 
-    def __str__(self):
-        params = f",\n{INDENT}".join(
-            [str_key_val(k, v) for k, v in sorted(self.items())]
-        )
-        return f"{self.__class__.__name__}(\n{INDENT}{params}\n)"
-
     def __repr__(self):
         params = ",".join(
             [
