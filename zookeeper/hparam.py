@@ -93,7 +93,10 @@ class HParams(collections.abc.Mapping):
         return item not in self._abc_methods and not item.startswith("_")
 
     def __iter__(self):
-        return (item for item in self.__dir__() if self._is_hparam(item))
+        """TODO: Implement this function"""
+        for item in dir(self):
+            if self._is_hparam(item):
+                yield item
 
     def __getitem__(self, item):
         try:
