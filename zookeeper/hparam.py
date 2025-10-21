@@ -79,14 +79,6 @@ class HParams(collections.abc.Mapping):
         ):
             if not key in hparams_keys:
                 raise ValueError(f"Unknown hyperparameter '{key}'")
-            try:
-                value = ast.literal_eval(value)
-            except ValueError:
-                # Parse as string if above raises ValueError. Note that
-                # syntax errors will still raise an error.
-                value = str(value)
-            except:
-                raise ValueError(f"Could not parse '{value}'") from None
             object.__setattr__(self, key, value)
 
     def _is_hparam(self, item):
