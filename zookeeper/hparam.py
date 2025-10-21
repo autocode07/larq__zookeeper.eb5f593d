@@ -71,23 +71,65 @@ class HParams(collections.abc.Mapping):
         ValueError: If `values` cannot be parsed or a hyperparameter in `values`
             doesn't exist.
         """
-        hparams_keys = set(self.__iter__())
-        for key, value in group(
-            filter(
-                None, SPLIT_REGEX.split(value.replace(",\n", ",").replace(", ", ","))
-            )
-        ):
-            if not key in hparams_keys:
-                raise ValueError(f"Unknown hyperparameter '{key}'")
+        if not value:
+            return self
+    
+        # Split by comma and process each name=value pair
+        pairs = value.split(',')
+    
+        for pair in pairs:
+            pair = pair.strip()
+            if not pair:
+                continue
+            
+            # Split by '=' to get name and value
+            if '=' not in pair:
+                raise ValueError(f"Invalid format: '{pair}'. Expected 'name=value' format.")
+        
+            parts = pair.split('=', 1)  # Split only on first '=' to handle values with '='
+            if len(parts) != 2:
+                raise ValueError(f"Invalid format: '{pair}'. Expected 'name=value' format.")
+        
+            name, val = parts
+            name = name.strip()
+            val = val.strip()
+        
+            if not name:
+                raise ValueError(f"Empty parameter name in: '{pair}'")
+        
+            # Check if hyperparameter exists
+            if not hasattr(self, name):
+                raise ValueError(f"Hyperparameter '{name}' doesn't exist.")
+        
+            # Get the current value to determine the type
+            current_value = getattr(self, name)
+        
+            # Convert the string value to the appropriate type
             try:
-                value = ast.literal_eval(value)
-            except ValueError:
-                # Parse as string if above raises ValueError. Note that
-                # syntax errors will still raise an error.
-                value = str(value)
-            except:
-                raise ValueError(f"Could not parse '{value}'") from None
-            object.__setattr__(self, key, value)
+                if isinstance(current_value, bool):
+                    # Handle boolean values specially
+                    if val.lower() in ('true', '1', 'yes', 'on'):
+                        parsed_val = True
+                    elif val.lower() in ('false', '0', 'no', 'off'):
+                        parsed_val = False
+                    else:
+                        raise ValueError(f"Invalid boolean value: '{val}'")
+                elif isinstance(current_value, int):
+                    parsed_val = int(val)
+                elif isinstance(current_value, float):
+                    parsed_val = float(val)
+                elif isinstance(current_value, str):
+                    parsed_val = val
+                else:
+                    # For other types, try to use the type of the current value
+                    parsed_val = type(current_value)(val)
+            except (ValueError, TypeError) as e:
+                raise ValueError(f"Cannot convert '{val}' to type {type(current_value).__name__} for parameter '{name}': {e}")
+        
+            # Set the new value
+            setattr(self, name, parsed_val)
+    
+        return self
 
     def _is_hparam(self, item):
         return item not in self._abc_methods and not item.startswith("_")
